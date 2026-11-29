@@ -9,4 +9,7 @@ Queue a reel (time in IST):
 
     python add_job.py "Title" --video reel.mp4 --caption-file caption.txt --at "2026-11-29 18:00"
 
+YouTube (optional): add secrets `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`, then queue with
+`--youtube-title "Title" --youtube-privacy private`. It uploads after Instagram succeeds.
+
 Everything in `jobs/` and `media/` is publicly visible as soon as it is pushed.

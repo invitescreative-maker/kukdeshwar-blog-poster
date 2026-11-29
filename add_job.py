@@ -20,7 +20,11 @@ ap.add_argument("--video", required=True)
 ap.add_argument("--caption-file")
 ap.add_argument("--at", required=True, help='"YYYY-MM-DD HH:MM" IST')
 ap.add_argument("--kind", default="reel", choices=["reel", "story"])
+ap.add_argument("--youtube-title", help="also upload to YouTube with this title")
+ap.add_argument("--youtube-privacy", default="private", choices=["private", "unlisted", "public"])
 a = ap.parse_args()
+if a.youtube_title and (len(a.youtube_title) > 100 or a.kind != "reel"):
+    raise SystemExit("YouTube: reels only, title up to 100 characters")
 
 src = Path(a.video).resolve()
 if not src.exists() or src.stat().st_size > 49 * 1024 * 1024:
@@ -36,6 +40,8 @@ jid = uuid.uuid4().hex[:8]
 (ROOT / "jobs").mkdir(exist_ok=True)
 job = {"id": jid, "kind": a.kind, "title": a.title, "caption": caption, "video": f"media/{name}",
        "post_at": when.isoformat(), "status": "pending"}
+if a.youtube_title:
+    job["youtube"] = {"title": a.youtube_title, "privacy": a.youtube_privacy}
 (ROOT / "jobs" / f"{jid}.json").write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
 git("add", "-A", "media", "jobs")
 git("commit", "-q", "-m", f"add {a.kind} {jid}: {a.title}")

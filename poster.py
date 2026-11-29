@@ -23,6 +23,8 @@ from pathlib import Path
 
 import requests
 
+import youtube
+
 ROOT = Path(__file__).resolve().parent
 JOBS = ROOT / "jobs"
 STATE = ROOT / "state.json"
@@ -89,6 +91,8 @@ def raw_url(path):
 # ------------------------------------------------------------ previews
 def send_preview(job):
     head = f"PREVIEW: {job['title']}\n{job.get('kind', 'reel').upper()} | {nice(job['post_at'])}"
+    if job.get("youtube"):
+        head += f"\nInstagram + YouTube ({job['youtube']['privacy']})\nYouTube title: {job['youtube']['title']}"
     files = [job["video"]] if job.get("video") else job.get("images", [])
     missing = [f for f in files if not (ROOT / f).exists()]
     if missing or not files:
@@ -261,6 +265,7 @@ def post_due():
             job.pop("error", None)
             save_job(job)
             say(f"🎉 Posted to {ACCOUNT}: {job['title']}\n{link}")
+            post_youtube(job)
         except Exception as e:
             job["error"] = str(e)
             if isinstance(e, Unconfirmed):
@@ -273,6 +278,25 @@ def post_due():
                 job["status"] = "failed"
                 say(f"⚠️ Posting '{job['title']}' failed after {MAX_ATTEMPTS} tries:\n{e}")
             save_job(job)
+
+
+def post_youtube(job):
+    """Runs once, after Instagram succeeded. A failure is reported and never retried (no double uploads)."""
+    meta = job.get("youtube")
+    if not meta or job.get("youtube_state"):
+        return
+    job["youtube_state"] = "uploading"
+    try:
+        if not youtube.configured():
+            raise RuntimeError("YouTube secrets are not set in GitHub")
+        claim(job)
+        link = youtube.upload(ROOT / job["video"], meta["title"], job.get("caption", ""), meta["privacy"])
+        job.update(youtube_state="uploaded", youtube_link=link)
+        say(f"▶️ Uploaded to YouTube ({meta['privacy']}): {job['title']}\n{link}")
+    except Exception as e:
+        job.update(youtube_state="failed", youtube_error=str(e))
+        say(f"⚠️ YouTube upload failed for '{job['title']}'. Check the channel before uploading again.\n{e}")
+    save_job(job)
 
 
 def watchdog():
