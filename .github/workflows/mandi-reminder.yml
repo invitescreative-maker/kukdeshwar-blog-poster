@@ -1,0 +1,27 @@
+name: mandi-reminder
+
+on:
+  schedule:
+    # 17:07 IST (11:37 UTC), Monday to Saturday; remind.py waits until 18:30 IST
+    - cron: "37 11 * * 1-6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Send reminder
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          REMIND_NOW: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: python -u remind.py
