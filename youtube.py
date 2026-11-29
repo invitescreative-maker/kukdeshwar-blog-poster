@@ -36,7 +36,7 @@ def access_token():
     return call("POST", "https://oauth2.googleapis.com/token", "sign-in", data=data).json()["access_token"]
 
 
-def upload(path, title, description, privacy="private"):
+def upload(path, title, description, privacy="public"):
     if privacy not in ("private", "unlisted", "public"):
         raise RuntimeError(f"unknown privacy setting: {privacy}")
     auth = {"Authorization": f"Bearer {access_token()}"}

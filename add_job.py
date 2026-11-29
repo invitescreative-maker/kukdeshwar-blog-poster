@@ -21,7 +21,7 @@ ap.add_argument("--caption-file")
 ap.add_argument("--at", required=True, help='"YYYY-MM-DD HH:MM" IST')
 ap.add_argument("--kind", default="reel", choices=["reel", "story"])
 ap.add_argument("--youtube-title", help="also upload to YouTube with this title")
-ap.add_argument("--youtube-privacy", default="private", choices=["private", "unlisted", "public"])
+ap.add_argument("--youtube-privacy", default="public", choices=["private", "unlisted", "public"])
 a = ap.parse_args()
 if a.youtube_title and (len(a.youtube_title) > 100 or a.kind != "reel"):
     raise SystemExit("YouTube: reels only, title up to 100 characters")
