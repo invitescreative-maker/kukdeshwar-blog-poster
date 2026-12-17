@@ -92,7 +92,8 @@ def raw_url(path):
 def send_preview(job):
     head = f"PREVIEW: {job['title']}\n{job.get('kind', 'reel').upper()} | {nice(job['post_at'])}"
     if job.get("youtube"):
-        head += f"\nInstagram + YouTube ({job['youtube']['privacy']})\nYouTube title: {job['youtube']['title']}"
+        where = "YouTube ONLY" if job.get("youtube_only") else "Instagram + YouTube"
+        head += f"\n{where} ({job['youtube']['privacy']})\nYouTube title: {job['youtube']['title']}"
     files = [job["video"]] if job.get("video") else job.get("images", [])
     missing = [f for f in files if not (ROOT / f).exists()]
     if missing or not files:
@@ -154,7 +155,7 @@ def handle_taps():
             continue
         if action == "sc":
             job["status"] = "scheduled"
-            say(f"✅ Approved: '{job['title']}' will post to {ACCOUNT} on {nice(job['post_at'])} (PC can be off).")
+            say(f"✅ Approved: '{job['title']}' will post to {'YouTube only' if job.get('youtube_only') else ACCOUNT} on {nice(job['post_at'])} (PC can be off).")
         elif action == "ap":
             job["status"] = "scheduled"
             job["post_at"] = now().isoformat()
@@ -259,6 +260,11 @@ def post_due():
         job["status"] = "posting"
         job["attempts"] = job.get("attempts", 0) + 1
         try:
+            if job.get("youtube_only"):   # already on Instagram: never publish there
+                post_youtube(job)
+                job["status"] = "posted" if job.get("youtube_state") == "uploaded" else "failed"
+                save_job(job)
+                continue
             claim(job)
             link = publish(job)
             job.update(status="posted", link=link)
@@ -290,7 +296,7 @@ def post_youtube(job):
         if not youtube.configured():
             raise RuntimeError("YouTube secrets are not set in GitHub")
         claim(job)
-        link = youtube.upload(ROOT / job["video"], meta["title"], job.get("caption", ""), meta["privacy"])
+        link = youtube.upload(ROOT / job["video"], meta["title"], job.get("caption", ""), meta["privacy"], meta.get("synthetic", True))
         job.update(youtube_state="uploaded", youtube_link=link)
         say(f"▶️ Uploaded to YouTube ({meta['privacy']}): {job['title']}\n{link}")
     except Exception as e:

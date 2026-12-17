@@ -36,7 +36,7 @@ def access_token():
     return call("POST", "https://oauth2.googleapis.com/token", "sign-in", data=data).json()["access_token"]
 
 
-def upload(path, title, description, privacy="public"):
+def upload(path, title, description, privacy="public", synthetic=True):
     if privacy not in ("private", "unlisted", "public"):
         raise RuntimeError(f"unknown privacy setting: {privacy}")
     auth = {"Authorization": f"Bearer {access_token()}"}
@@ -50,7 +50,7 @@ def upload(path, title, description, privacy="public"):
                         "categoryId": "25",          # News & Politics
                         "defaultLanguage": "hi"},
             "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False,
-                       "containsSyntheticMedia": True}}      # cloned narration voice is disclosed
+                       "containsSyntheticMedia": synthetic}}  # cloned narration voice is disclosed
     size = path.stat().st_size
     start = call("POST", "https://www.googleapis.com/upload/youtube/v3/videos", "upload start",
                  params={"uploadType": "resumable", "part": "snippet,status"}, json=body,

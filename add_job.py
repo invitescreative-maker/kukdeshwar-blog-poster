@@ -22,7 +22,11 @@ ap.add_argument("--at", required=True, help='"YYYY-MM-DD HH:MM" IST')
 ap.add_argument("--kind", default="reel", choices=["reel", "story"])
 ap.add_argument("--youtube-title", help="also upload to YouTube with this title")
 ap.add_argument("--youtube-privacy", default="public", choices=["private", "unlisted", "public"])
+ap.add_argument("--youtube-only", action="store_true", help="already on Instagram: upload to YouTube only")
+ap.add_argument("--real-footage", action="store_true", help="no AI voice/visuals: do not label as synthetic")
 a = ap.parse_args()
+if a.youtube_only and not a.youtube_title:
+    raise SystemExit("--youtube-only needs --youtube-title")
 if a.youtube_title and (len(a.youtube_title) > 100 or a.kind != "reel"):
     raise SystemExit("YouTube: reels only, title up to 100 characters")
 
@@ -41,7 +45,9 @@ jid = uuid.uuid4().hex[:8]
 job = {"id": jid, "kind": a.kind, "title": a.title, "caption": caption, "video": f"media/{name}",
        "post_at": when.isoformat(), "status": "pending"}
 if a.youtube_title:
-    job["youtube"] = {"title": a.youtube_title, "privacy": a.youtube_privacy}
+    job["youtube"] = {"title": a.youtube_title, "privacy": a.youtube_privacy, "synthetic": not a.real_footage}
+if a.youtube_only:
+    job["youtube_only"] = True
 (ROOT / "jobs" / f"{jid}.json").write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
 git("add", "-A", "media", "jobs")
 git("commit", "-q", "-m", f"add {a.kind} {jid}: {a.title}")
