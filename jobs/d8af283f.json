@@ -6,5 +6,10 @@
   "video": "media/kukdeshwar_paan_2d.mp4",
   "post_at": "2026-12-26T20:00:00+05:30",
   "status": "scheduled",
-  "approved_by": "owner in chat, 25 Dec 2026"
+  "approved_by": "owner in chat, 25 Dec 2026",
+  "youtube": {
+    "title": "कुकड़ेश्वर का पान: सिर्फ़ 3 दिन! पनवाड़ी के अंदर की कहानी #Shorts",
+    "privacy": "public",
+    "synthetic": true
+  }
 }
