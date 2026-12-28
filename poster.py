@@ -235,7 +235,17 @@ def publish(job) -> str:
         body = {"media_type": "REELS", "video_url": raw_url(job["video"]), "caption": caption, "share_to_feed": "true"}
         if job.get("cover"):
             body["cover_url"] = raw_url(job["cover"])
-        cid = api("POST", f"{IG_USER}/media", **body)["id"]
+        cid = None
+        if job.get("collaborators"):      # up to 3 usernames; a refusal must never stop the reel itself
+            try:
+                cid = api("POST", f"{IG_USER}/media", collaborators=json.dumps(job["collaborators"][:3]), **body)["id"]
+                wait_finished(cid)
+            except Exception as e:
+                cid = None
+                job["collab_error"] = str(e)
+                log(f"collaborators refused, posting without them: {e}")
+        if not cid:
+            cid = api("POST", f"{IG_USER}/media", **body)["id"]
     wait_finished(cid)
     try:
         media_id = api("POST", f"{IG_USER}/media_publish", creation_id=cid)["id"]
@@ -271,6 +281,10 @@ def post_due():
             job.pop("error", None)
             save_job(job)
             say(f"🎉 Posted to {ACCOUNT}: {job['title']}\n{link}")
+            if job.get("collab_error"):
+                say(f"⚠️ Posted WITHOUT collaborators. Instagram refused them: {job['collab_error']}")
+            elif job.get("collaborators"):
+                say("🤝 Collab invites sent to " + ", ".join("@" + c for c in job["collaborators"]) + ". Ask them to accept: Instagram may not notify them.")
             post_youtube(job)
         except Exception as e:
             job["error"] = str(e)
