@@ -12,5 +12,9 @@
     "privacy": "public",
     "synthetic": true
   },
-  "cover": "media/rampura_part2_cover.jpg"
+  "cover": "media/rampura_part2_cover.jpg",
+  "collaborators": [
+    "rampura_vlogs",
+    "rampuravoice1.2"
+  ]
 }
